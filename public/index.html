@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wahid Berbagi & Remote PC Hub</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=20261207c">
+</head>
+<body class="theme-dark">
+    <!-- Security PIN Gate Dialog -->
+    <dialog id="gateDialog" class="gate-dialog" closedby="none" aria-labelledby="gateTitle">
+        <div class="gate-card">
+            <div class="gate-badge">🔐 GATE TERKUNCI</div>
+            <div class="gate-icon" aria-hidden="true">🛡️</div>
+            <h1 id="gateTitle" class="gate-title">Wahid Berbagi &amp; Remote</h1>
+            <p class="gate-subtitle">Masukkan PIN akses untuk membuka file sharing dan remote desktop.</p>
+
+            <form id="gateForm" method="POST" action="api/auth/login" novalidate>
+                <div class="gate-field">
+                    <label for="gatePinInput">PIN Akses</label>
+                    <div class="gate-input-group">
+                        <input
+                            type="password"
+                            id="gatePinInput"
+                            name="pin"
+                            class="form-control gate-input"
+                            placeholder="Masukkan PIN..."
+                            autocomplete="current-password"
+                            autocorrect="off"
+                            autocapitalize="none"
+                            spellcheck="false"
+                            enterkeyhint="go"
+                            aria-describedby="gateErrorMsg"
+                            required
+                            autofocus
+                        >
+                        <button
+                            type="button"
+                            id="toggleGatePinBtn"
+                            class="gate-toggle-btn"
+                            aria-pressed="false"
+                            aria-label="Tampilkan PIN"
+                            title="Tampilkan / Sembunyikan PIN"
+                        >
+                            👁️
+                        </button>
+                    </div>
+                    <div id="gateErrorMsg" class="gate-error hidden" role="alert" aria-live="polite"></div>
+                </div>
+
+                <button type="submit" id="gateSubmitBtn" class="btn btn-primary gate-submit-btn">
+                    <span>🔓 Buka Akses</span>
+                </button>
+            </form>
+        </div>
+    </dialog>
+
+    <!-- Main App Container -->
+    <div class="app-container hidden" id="appContainer">
+        <!-- Top Navbar -->
+        <header class="navbar">
+            <div class="nav-brand">
+                <div class="logo-icon">⚡</div>
+                <div class="brand-text">
+                    <h1>Wahid Berbagi & Remote</h1>
+                    <span class="badge-network" id="serverStatusBadge">
+                        <span class="status-dot"></span> Server Aktif
+                    </span>
+                </div>
+            </div>
+
+            <!-- Main Feature Tabs -->
+            <div class="nav-tabs">
+                <button id="tabFilesBtn" class="nav-tab active">
+                    <span class="tab-icon">📂</span>
+                    <span>File Sharing</span>
+                </button>
+                <button id="tabRemoteBtn" class="nav-tab">
+                    <span class="tab-icon">🖥️</span>
+                    <span>Remote PC</span>
+                    <span class="pc-count-badge" id="pcCountBadge">0 PC</span>
+                </button>
+            </div>
+
+            <!-- Search Box (Contextual) -->
+            <div class="nav-search" id="navSearchWrapper">
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="searchInput" placeholder="Cari file / folder di sini..." autocomplete="off">
+                    <button id="clearSearchBtn" class="clear-search-btn hidden">✕</button>
+                </div>
+            </div>
+
+            <div class="nav-actions">
+                <button id="qrModalBtn" class="btn btn-glass" title="Tampilkan QR Code & IP Jaringan">
+                    <span class="btn-icon">📱</span>
+                    <span class="btn-text">Koneksi HP / IP</span>
+                </button>
+                <button id="lockGateBtn" class="btn btn-secondary" title="Kunci Kembali Website (Gate)">
+                    <span class="btn-icon">🔒</span>
+                    <span class="btn-text">Kunci</span>
+                </button>
+                <button id="themeToggleBtn" class="btn btn-icon-only" title="Ganti Tema">
+                    🌙
+                </button>
+            </div>
+        </header>
+
+        <!-- ========================================== -->
+        <!-- VIEW 1: FILE & FOLDER SHARING CONTAINER    -->
+        <!-- ========================================== -->
+        <div id="fileViewContainer" class="main-view-section">
+            <!-- Target PC Switcher Bar (Server vs Client PCs) -->
+            <div class="file-target-bar" id="fileTargetBar">
+                <span class="file-target-label">📡 Sumber File:</span>
+                <div class="file-target-pills" id="fileTargetPills">
+                    <button type="button" class="target-pc-pill active" data-pc-id="server">💻 Server Utama</button>
+                </div>
+            </div>
+
+            <!-- Sub-header: Drives & Path Navigation -->
+            <div class="navigation-bar">
+                <div class="drive-selector" id="driveSelector">
+                    <!-- Drives will be dynamically injected here -->
+                </div>
+
+                <div class="breadcrumb-container">
+                    <button id="upDirBtn" class="btn btn-icon-only nav-btn" title="Kembali ke Folder Atas">
+                        ⬆️
+                    </button>
+                    <button id="refreshBtn" class="btn btn-icon-only nav-btn" title="Refresh Halaman">
+                        🔄
+                    </button>
+                    <div class="breadcrumbs" id="breadcrumbList">
+                        <!-- Dynamic Breadcrumb segments -->
+                    </div>
+                    <div class="path-direct-input-container hidden" id="pathInputWrapper">
+                        <input type="text" id="pathDirectInput" class="path-direct-input" spellcheck="false">
+                    </div>
+                    <button id="editPathBtn" class="btn btn-icon-only edit-path-btn" title="Edit Path Manual">
+                        ✏️
+                    </button>
+                </div>
+            </div>
+
+            <!-- Toolbar: Action Buttons & Views -->
+            <div class="toolbar">
+                <div class="toolbar-left">
+                    <label for="fileUploadInput" class="btn btn-primary" title="Unggah File">
+                        <span class="btn-icon">📤</span>
+                        <span>Upload File</span>
+                    </label>
+                    <input type="file" id="fileUploadInput" multiple style="display: none;">
+
+                    <label for="folderUploadInput" class="btn btn-secondary" title="Unggah Seluruh Isi Folder">
+                        <span class="btn-icon">📁</span>
+                        <span>Upload Folder</span>
+                    </label>
+                    <input type="file" id="folderUploadInput" webkitdirectory directory multiple style="display: none;">
+
+                    <button id="newFolderBtn" class="btn btn-secondary" title="Buat Folder Baru">
+                        <span class="btn-icon">➕</span>
+                        <span>Folder Baru</span>
+                    </button>
+
+                    <div class="clipboard-actions" id="clipboardToolbarGroup">
+                        <button type="button" id="copySelectedBtn" class="btn btn-secondary btn-sm" title="Salin item yang dipilih (Ctrl+C)">
+                            <span>📋 Salin</span>
+                        </button>
+                        <button type="button" id="cutSelectedBtn" class="btn btn-secondary btn-sm" title="Potong item yang dipilih (Ctrl+X)">
+                            <span>✂️ Potong</span>
+                        </button>
+                        <button type="button" id="pasteClipboardBtn" class="btn btn-secondary btn-sm" disabled title="Tempel ke folder ini (Ctrl+V)">
+                            <span>📌 Tempel</span>
+                        </button>
+                        <span class="clipboard-badge hidden" id="clipboardStatusText">📋 0 item</span>
+                        <button type="button" id="clearFileClipboardBtn" class="btn btn-glass btn-sm hidden" title="Batalkan Salin/Potong">
+                            <span>✕</span>
+                        </button>
+                    </div>
+
+                    <div class="selection-actions hidden" id="selectionActions">
+                        <span class="selected-count" id="selectedCountText">0 dipilih</span>
+                        <button type="button" id="downloadZipBtn" class="btn btn-accent btn-sm">
+                            <span>⬇️ Download ZIP</span>
+                        </button>
+                        <button type="button" id="deleteSelectedBtn" class="btn btn-danger btn-sm">
+                            <span>🗑️ Hapus</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="toolbar-right">
+                    <div class="view-toggle">
+                        <button id="viewGridBtn" class="toggle-btn active" title="Tampilan Grid">🔲</button>
+                        <button id="viewListBtn" class="toggle-btn" title="Tampilan List">☰</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Explorer Content -->
+            <main class="explorer-body" id="dropZone">
+                <!-- Drag & Drop Overlay -->
+                <div class="drop-overlay hidden" id="dropOverlay">
+                    <div class="drop-overlay-box">
+                        <div class="drop-icon">📥</div>
+                        <h3>Lepaskan File ke Sini</h3>
+                        <p>File akan otomatis diunggah ke folder saat ini</p>
+                    </div>
+                </div>
+
+                <!-- Empty State -->
+                <div class="empty-state hidden" id="emptyState">
+                    <div class="empty-icon">📭</div>
+                    <h3>Folder Ini Kosong</h3>
+                    <p>Belum ada file atau folder di dalam direktori ini.</p>
+                </div>
+
+                <!-- File List / Grid Container -->
+                <div class="file-container view-mode-grid" id="fileContainer">
+                    <!-- Injected via JavaScript -->
+                </div>
+            </main>
+
+            <!-- Footer / Status Bar -->
+            <footer class="statusbar">
+                <div class="status-left" id="statusLeft">
+                    <span>0 item</span>
+                </div>
+                <div class="status-right" id="statusRight">
+                    <span>Wahid Berbagi v2.0 • File Sharing Siap</span>
+                </div>
+            </footer>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- VIEW 2: MULTI-PC REMOTE ACCESS CONTAINER   -->
+        <!-- ========================================== -->
+        <div id="remoteViewContainer" class="main-view-section hidden">
+            <!-- 2A. MULTI-PC GRID VIEW (CCTV / MONITORING) -->
+            <div id="remoteGridView" class="remote-grid-layout">
+                <!-- Remote Dashboard Header -->
+                <div class="remote-header-bar">
+                    <div class="remote-header-left">
+                        <h2>🖥️ Multi-PC Remote Management</h2>
+                        <span class="remote-subtitle">Pantau dan kontrol banyak komputer secara responsif, mulus & tanpa lag lewat browser</span>
+                    </div>
+                    <div class="remote-header-actions">
+                        <button id="startLocalAgentBtn" class="btn btn-secondary" title="Jalankan Agent di Komputer Server ini">
+                            <span>⚡ Remote PC Ini</span>
+                        </button>
+                        <button id="downloadAgentModalBtn" class="btn btn-primary" title="Download Agent untuk dipasang di PC lain">
+                            <span>📥 Hubungkan PC Lain</span>
+                        </button>
+                        <button id="refreshRemoteBtn" class="btn btn-icon-only" title="Refresh Daftar PC">
+                            🔄
+                        </button>
+                    </div>
+                </div>
+
+                <!-- PC Grid Cards Container -->
+                <div class="remote-grid-body">
+                    <!-- Empty State for Remote -->
+                    <div class="remote-empty-state hidden" id="remoteEmptyState">
+                        <div class="empty-icon">🖥️</div>
+                        <h3>Belum Ada PC Terhubung</h3>
+                        <p>Hubungkan komputer ini atau komputer lain di jaringan LAN / Wi-Fi yang sama untuk mulai remote desktop.</p>
+                        <div class="empty-action-buttons">
+                            <button id="emptyStartLocalBtn" class="btn btn-primary">
+                                <span>⚡ Aktifkan Remote di PC Ini (1-Klik)</span>
+                            </button>
+                            <button id="emptyDownloadAgentBtn" class="btn btn-secondary">
+                                <span>📥 Download Agent untuk PC Lain</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="pc-grid-cards" id="pcGridCards">
+                        <!-- Dynamic PC Cards injected here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2B. INTERACTIVE REMOTE CONTROL SESSION (SINGLE PC) -->
+            <div id="remoteSessionView" class="remote-session-layout hidden">
+                <!-- Floating Control Header Bar -->
+                <div class="session-floating-bar" id="sessionBar">
+                    <div class="session-bar-left">
+                        <button id="exitSessionBtn" class="btn btn-secondary btn-sm" title="Kembali ke Daftar PC">
+                            <span>⬅️ Grid PC</span>
+                        </button>
+                        <div class="session-pc-info">
+                            <span class="status-dot"></span>
+                            <span class="session-pc-name" id="sessionPcName">PC Name</span>
+                            <span class="session-pc-ip" id="sessionPcIp">192.168.x.x</span>
+                        </div>
+                    </div>
+
+                    <div class="session-bar-center">
+                        <div class="perf-stats-badge" id="sessionStatsBadge">
+                            <span class="stat-pill" id="statFps">30 FPS</span>
+                            <span class="stat-pill" id="statLatency">15 ms</span>
+                            <span class="stat-pill" id="statRes">1920x1080</span>
+                        </div>
+
+                        <!-- Quality & Performance Selector -->
+                        <div class="quality-select-wrapper">
+                            <select id="remoteQualitySelect" class="quality-select" title="Pengaturan FPS & Kualitas">
+                                <option value="ultra">⚡ Ultra (60 FPS)</option>
+                                <option value="balanced" selected>⚖️ Seimbang (30 FPS)</option>
+                                <option value="eco">📉 Hemat (15 FPS)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="session-bar-right">
+                        <!-- Quick Hotkey Buttons -->
+                        <div class="session-hotkeys">
+                            <button id="btnSendWin" class="btn btn-glass btn-sm" title="Buka Menu Start">
+                                ⊞ Win
+                            </button>
+                            <button id="btnSendDesktop" class="btn btn-glass btn-sm" title="Minimize Semua / Tampilkan Desktop (Win+D)">
+                                🗔 Desktop
+                            </button>
+                            <button id="btnSendAltTab" class="btn btn-glass btn-sm" title="Alt+Tab">
+                                ⇄ Tab
+                            </button>
+                            <button id="btnSendTaskmgr" class="btn btn-glass btn-sm" title="Buka Task Manager">
+                                ⚙️ Taskmgr
+                            </button>
+                            <button id="btnSendCad" class="btn btn-danger btn-sm" title="Kirim Ctrl+Alt+Del">
+                                ⚠️ CAD
+                            </button>
+                        </div>
+
+                        <button type="button" id="btnOpenClientFilesFromSession" class="btn btn-primary btn-sm" title="Buka File Manager PC Ini untuk Ambil/Kirim Data">
+                            📂 File PC
+                        </button>
+
+                        <button id="btnSendClipboardModal" class="btn btn-secondary btn-sm" title="Kirim Teks Clipboard ke PC Remote">
+                            📋 Paste Teks
+                        </button>
+
+                        <button id="btnToggleKeyboard" class="btn btn-secondary btn-sm active" title="Toggle Tangkap Input Keyboard">
+                            ⌨️ Keyboard: ON
+                        </button>
+
+                        <button id="btnFullscreen" class="btn btn-icon-only btn-sm" title="Layar Penuh">
+                            ⛶
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Canvas Viewport -->
+                <div class="remote-viewport" id="remoteViewport">
+                    <canvas id="remoteCanvas" tabindex="0"></canvas>
+                    <div class="remote-loading-overlay hidden" id="remoteLoadingOverlay">
+                        <div class="spinner"></div>
+                        <p>Menghubungkan ke layar PC...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODALS                                     -->
+    <!-- ========================================== -->
+
+    <!-- Download Agent Instructions Modal -->
+    <div class="modal-backdrop hidden" id="downloadAgentModal">
+        <div class="modal-card modal-large" style="max-width: 620px;">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <span class="icon">⚡</span>
+                    <h3>Hubungkan PC Client (Pilih Cara Termudah)</h3>
+                </div>
+                <button class="modal-close-btn" id="closeDownloadAgentModalBtn">✕</button>
+            </div>
+            <div class="modal-body">
+                <!-- Option 1: One-Click Link -->
+                <div style="background: rgba(56, 139, 253, 0.1); border: 1px solid var(--accent-blue); border-radius: var(--radius-md); padding: 16px; margin-bottom: 16px;">
+                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+                        <span style="font-size: 1.2rem;">🌐</span>
+                        <b style="font-size: 0.95rem; color: var(--accent-blue-hover);">Cara 1: Lewat Browser di PC Client (1-Klik)</b>
+                    </div>
+                    <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 12px;">
+                        Buka browser di PC target lalu download skrip otomatis ini. Sekali klik file hasil download, PC langsung terhubung tanpa perlu ekstrak zip!
+                    </p>
+                    <a href="connect.bat" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 0.95rem;">
+                        <span>⚡ Download Skrip 1-Klik (Hubungkan-PC.bat)</span>
+                    </a>
+                </div>
+
+                <!-- Option 2: 1-Line Run Command (Win + R) -->
+                <div style="background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 16px; margin-bottom: 16px;">
+                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+                        <span style="font-size: 1.2rem;">⌨️</span>
+                        <b style="font-size: 0.95rem; color: var(--accent-green-hover);">Cara 2: Tanpa Download (Tekan Win + R)</b>
+                    </div>
+                    <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 8px;">
+                        Di PC target, tekan tombol <b>Windows + R</b> pada keyboard, lalu paste perintah ini dan tekan <b>Enter</b>:
+                    </p>
+                    <div style="background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 10px; font-family: 'JetBrains Mono', monospace; font-size: 0.775rem; color: #58a6ff; word-break: break-all; margin-bottom: 10px;" id="modalCmdBox">
+                        powershell -w h -c "irm http://192.168.4.26:8080/run|iex"
+                    </div>
+                    <button class="btn btn-secondary btn-sm" id="btnCopyModalCmd" style="width: 100%;">
+                        <span>📋 Salin Perintah (Win + R)</span>
+                    </button>
+                </div>
+
+                <!-- Option 3: Full ZIP Package -->
+                <div style="border-top: 1px solid var(--border-color); padding-top: 14px; text-align: center;">
+                    <span style="font-size: 0.775rem; color: var(--text-muted); display: block; margin-bottom: 8px;">Atau ingin membawa file via Flashdisk?</span>
+                    <a href="api/remote/download-agent" class="btn btn-glass btn-sm">
+                        <span>📦 Download Paket Lengkap ZIP (Wahid-Remote-Agent.zip)</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Send Clipboard Modal -->
+    <div class="modal-backdrop hidden" id="clipboardModal">
+        <div class="modal-card modal-small">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <span class="icon">📋</span>
+                    <h3>Kirim Teks ke PC Remote</h3>
+                </div>
+                <button class="modal-close-btn" id="closeClipboardModalBtn">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="clipboardTextInput">Ketik / Tempel Teks (URL, Password, Perintah):</label>
+                    <textarea id="clipboardTextInput" class="form-control" rows="4" placeholder="Tulis teks di sini..."></textarea>
+                </div>
+                <div class="modal-footer-actions">
+                    <button class="btn btn-glass" id="cancelClipboardBtn">Batal</button>
+                    <button class="btn btn-primary" id="confirmClipboardBtn">Ketik ke PC Remote</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- QR Code & Connection Info Modal -->
+    <div class="modal-backdrop hidden" id="qrModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <span class="icon">📱</span>
+                    <h3>Koneksi Jaringan Lokal</h3>
+                </div>
+                <button class="modal-close-btn" id="closeQrModalBtn">✕</button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-desc">
+                    Buka browser (Chrome / Safari / Firefox) di HP, Tablet, atau Laptop lain yang terhubung ke <b>Wi-Fi yang sama</b>, lalu masukkan alamat IP di bawah ini atau scan QR Code:
+                </p>
+
+                <div class="ip-list-container" id="ipListContainer">
+                    <!-- IP cards injected here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Media Preview Modal (Image / Video / Audio / PDF) -->
+    <div class="modal-backdrop hidden" id="previewModal">
+        <div class="modal-card modal-large">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <span class="icon" id="previewIcon">📄</span>
+                    <h3 id="previewTitle">Nama File</h3>
+                </div>
+                <div class="modal-header-actions">
+                    <a id="previewDownloadLink" href="#" class="btn btn-secondary btn-sm" download>⬇️ Unduh</a>
+                    <button class="modal-close-btn" id="closePreviewModalBtn">✕</button>
+                </div>
+            </div>
+            <div class="modal-body modal-preview-body" id="previewContent">
+                <!-- Preview elements injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Text / Code Editor Modal -->
+    <div class="modal-backdrop hidden" id="editorModal">
+        <div class="modal-card modal-large">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <span class="icon">📝</span>
+                    <h3 id="editorTitle">Edit File Teks</h3>
+                </div>
+                <div class="modal-header-actions">
+                    <button id="saveTextBtn" class="btn btn-primary btn-sm">💾 Simpan Perubahan</button>
+                    <button class="modal-close-btn" id="closeEditorModalBtn">✕</button>
+                </div>
+            </div>
+            <div class="modal-body modal-editor-body">
+                <textarea id="editorTextarea" spellcheck="false"></textarea>
+            </div>
+        </div>
+    </div>
+
+    <!-- New Folder Prompt Modal -->
+    <div class="modal-backdrop hidden" id="newFolderModal">
+        <div class="modal-card modal-small">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <span class="icon">📁</span>
+                    <h3>Buat Folder Baru</h3>
+                </div>
+                <button class="modal-close-btn" id="closeNewFolderModalBtn">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="newFolderNameInput">Nama Folder:</label>
+                    <input type="text" id="newFolderNameInput" class="form-control" placeholder="Contoh: Dokumen Kerja" autofocus>
+                </div>
+                <div class="modal-footer-actions">
+                    <button class="btn btn-glass" id="cancelNewFolderBtn">Batal</button>
+                    <button class="btn btn-primary" id="confirmNewFolderBtn">Buat Folder</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rename Prompt Modal -->
+    <div class="modal-backdrop hidden" id="renameModal">
+        <div class="modal-card modal-small">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <span class="icon">✏️</span>
+                    <h3>Ubah Nama</h3>
+                </div>
+                <button class="modal-close-btn" id="closeRenameModalBtn">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="renameInput">Nama Baru:</label>
+                    <input type="text" id="renameInput" class="form-control" autofocus>
+                </div>
+                <div class="modal-footer-actions">
+                    <button class="btn btn-glass" id="cancelRenameBtn">Batal</button>
+                    <button class="btn btn-primary" id="confirmRenameBtn">Simpan Nama</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Transfer Progress Panel (Upload / Download / Copy / Cut) -->
+    <div class="upload-toast transfer-panel hidden" id="uploadToast" role="status" aria-live="polite">
+        <div class="upload-toast-header">
+            <div class="transfer-title-group">
+                <span class="upload-toast-title" id="transferTitle">Memproses Transfer...</span>
+                <span class="transfer-status-pill hidden" id="transferStatusBadge">Proses</span>
+            </div>
+            <div class="transfer-right-head">
+                <span class="upload-toast-percentage" id="uploadPercentage">0%</span>
+                <button type="button" id="closeTransferPanelBtn" class="transfer-close-btn" title="Tutup">✕</button>
+            </div>
+        </div>
+        <div class="transfer-file-name hidden" id="transferCurrentFile"></div>
+        <div class="progress-bar-container">
+            <div class="progress-bar" id="uploadProgressBar"></div>
+        </div>
+        <div class="transfer-meta-row">
+            <span class="upload-toast-info" id="uploadToastInfo">Menyiapkan...</span>
+            <span class="transfer-eta" id="transferEtaInfo"></span>
+        </div>
+    </div>
+
+    <!-- Context Menu for File Manager -->
+    <div id="fileContextMenu" class="context-menu hidden" role="menu"></div>
+
+    <!-- Toast Notification Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="app.js?v=20261207c"></script>
+</body>
+</html>

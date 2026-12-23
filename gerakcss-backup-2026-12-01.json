@@ -1,0 +1,20 @@
+{
+  "app": "GerakCSS — Galeri Animasi CSS & Tailwind",
+  "version": "1.0",
+  "exportedAt": "2026-12-01T04:11:22.986Z",
+  "totalItems": 1,
+  "items": [
+    {
+      "uid": "saved_1796098247410_42yh",
+      "presetId": "tilt-3d",
+      "title": "Logo Header: Tilt 3D Perspective",
+      "source": "Studio Logo",
+      "animName": "anim-tilt-3d",
+      "duration": 2,
+      "easing": "ease-in-out",
+      "iteration": "infinite",
+      "trigger": "infinite",
+      "savedAt": "2026-12-01T04:10:47.410Z"
+    }
+  ]
+}

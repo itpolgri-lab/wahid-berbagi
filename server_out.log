@@ -1,0 +1,19 @@
+
+======================================================
+   🚀 WAHID-BERBAGI & REMOTE PC SHARING SERVER       
+======================================================
+📡 Status: AKTIF (Port: 8080)
+
+🔗 Buka di Komputer Server:
+   👉 http://localhost:8080
+
+📱 Buka di HP / Laptop Lain (Wi-Fi / LAN yang sama):
+   👉 [Ethernet 4] http://192.168.4.26:8080
+
+🖥️ Remote PC Hub: Aktif via WebSocket & Web Dashboard
+💡 Tekan Ctrl+C untuk menghentikan server.
+======================================================
+
+[Remote] 🖥️ Agent Terhubung: DESKTOP-3QACQ91 (pc_desktop-3qacq91_1794)
+[Remote] ❌ Agent Terputus: pc_desktop-3qacq91_1794
+[Remote] 🖥️ Agent Terhubung: DESKTOP-3QACQ91 (pc_desktop-3qacq91_1794)
